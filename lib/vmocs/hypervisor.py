@@ -688,8 +688,10 @@ def build_qemu_cmdline(qemu_bin, template, cores, memory_mb,
     mount_points = template.mount_points or {}
     cmd += ['-m', str(memory_mb)]
 
-    # CPU topology
-    cmd += ['-smp', f'threads=1,cores=1,sockets={cores}']
+    # CPU topology. Windows client editions (Pro/Home) cap recognized
+    # hardware at 2 physical sockets, so vCPUs must be exposed as cores
+    # under a single socket rather than one socket per vCPU.
+    cmd += ['-smp', f'threads=1,cores={cores},sockets=1']
 
     # Unprivileged networking with a managed SSH path. The global defaults and
     # per-template policy are merged by the launcher.

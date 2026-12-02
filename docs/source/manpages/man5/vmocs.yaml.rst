@@ -83,6 +83,18 @@ Fields
 
    Default: ``[60222, 60322]``
 
+   Every ``{alloc}`` host forward draws from this range too, so a guest with
+   extra forwards consumes more than one port per VM.
+
+.. describe:: network.vnc-port-range
+
+   Two-element list ``[low, high]`` from which vmocs allocates the VNC
+   console port when a template sets ``vnc-port: "{alloc}"`` or leaves
+   ``vnc-port`` unset.  Kept separate from ``ssh-port-range`` so consoles
+   stay in the conventional VNC span.
+
+   Default: ``[5910, 6010]``
+
 .. describe:: sidecars
 
    Operator-owned settings for VM-scoped host processes.  ``startup-timeout``

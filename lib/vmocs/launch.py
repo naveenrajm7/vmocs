@@ -29,6 +29,7 @@ from .image import VMImage
 from .hypervisor import (
     build_qemu_cmdline,
     resolve_host_forwards,
+    resolve_vnc_console,
     _make_cloud_init_iso,
     _find_free_port,
 )
@@ -688,6 +689,29 @@ def launch_vm(cfg, template, cores, memory_mb, job_id=None, pci_devices=(),
         # leaves no runtime directory or disk overlay behind.
         _check_template_ssh_key(template.ssh_key)
 
+    # Every host port this VM needs is resolved before any runtime state
+    # exists, so a conflict leaves no directory or disk overlay behind.
+    port_range = cfg.network.get('ssh-port-range', [60222, 60322])
+    ssh_port = _find_free_port(port_range)
+
+    # Templates refine the site defaults without inheriting the management
+    # port allocator, which is consumed by vmocs rather than QEMU.
+    network = dict(cfg.network or {})
+    network.pop('ssh-port-range', None)
+    network.pop('vnc-port-range', None)
+    template_network = template.network or {}
+    if not isinstance(template_network, dict):
+        raise HypervisorError("template 'network' must be a mapping")
+    network.update(template_network)
+
+    # Give every forward a concrete free port, so a template with extra
+    # forwards is not limited to one VM per node and a genuine conflict is
+    # named instead of timing out on QMP.
+    network, extra_hostfwd, host_forwards = resolve_host_forwards(
+        network, template.extra_hostfwd, port_range, reserved={ssh_port})
+    vnc_console = resolve_vnc_console(
+        template, cfg.network, reserved={ssh_port})
+
     _ensure_runtime_base(cfg.runtime_dir)
     runtime_dir = os.path.join(cfg.runtime_dir, str(job_id))
     os.makedirs(runtime_dir, mode=0o700, exist_ok=True)
@@ -760,27 +784,8 @@ def launch_vm(cfg, template, cores, memory_mb, job_id=None, pci_devices=(),
         else:
             raise HypervisorError(f'unknown boot-mode: {boot_mode!r}')
 
-    # 3. SSH port
-    port_range = cfg.network.get('ssh-port-range', [60222, 60322])
-    ssh_port = _find_free_port(port_range)
-
     qmp_socket = os.path.join(runtime_dir, 'qmp.sock')
     qemu_bin = template.qemu_bin or cfg.qemu_bin
-
-    # Templates refine the site defaults without inheriting the management
-    # port allocator, which is consumed by vmocs rather than QEMU.
-    network = dict(cfg.network or {})
-    network.pop('ssh-port-range', None)
-    template_network = template.network or {}
-    if not isinstance(template_network, dict):
-        raise HypervisorError("template 'network' must be a mapping")
-    network.update(template_network)
-
-    # 3b. Host forwards: give every entry a concrete free port before QEMU
-    # starts, so a template with extra forwards is not limited to one VM
-    # per node and a genuine conflict is named instead of timing out on QMP.
-    network, extra_hostfwd, host_forwards = resolve_host_forwards(
-        network, template.extra_hostfwd, port_range, reserved={ssh_port})
 
     # UEFI NVRAM: copy vars template into runtime_dir so each job gets an isolated store
     firmware_vars = None
@@ -816,6 +821,7 @@ def launch_vm(cfg, template, cores, memory_mb, job_id=None, pci_devices=(),
         sidecar_plans=sidecar_plans,
         network=network,
         extra_hostfwd=extra_hostfwd,
+        vnc_console=vnc_console,
         supervised=supervised,
     )
 
@@ -827,6 +833,7 @@ def launch_vm(cfg, template, cores, memory_mb, job_id=None, pci_devices=(),
         'boot_mode': boot_mode,
         'ssh_port': ssh_port,
         'host_forwards': host_forwards,
+        'vnc_console': vnc_console,
         'ssh_user': ssh_user,
         'ssh_command_style': template.ssh_command_style,
         'key_path': key_path,

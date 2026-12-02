@@ -175,7 +175,28 @@ Fields
 
 .. describe:: vnc-port
 
-   VNC display port number.  Only used when ``display: vnc``.
+   VNC listening port.  Only used when ``display: vnc``.  QEMU derives the
+   display number as ``vnc-port - 5900``.
+
+   Write ``{alloc}``, or leave it unset, to have vmocs pick a free port from
+   ``network.vnc-port-range`` for each launch.  A fixed port limits the
+   template to one VM per node, because the second launch cannot bind it;
+   that used to surface only as a QMP socket timeout, and is now reported as
+   a port conflict before QEMU starts.
+
+   The chosen port is printed by ``vmocs launch`` and ``vmocs list`` and
+   recorded under ``vnc_console`` in the job's ``vm.json``::
+
+      display: vnc
+      vnc-port: "{alloc}"
+      vnc-bind: 127.0.0.1
+
+.. describe:: vnc-bind
+
+   Address the VNC console listens on.  Default ``0.0.0.0``, which makes the
+   guest desktop reachable from outside the node; vmocs logs a warning when
+   that is in effect.  Set ``127.0.0.1`` to keep the console private and
+   reach it over an SSH tunnel.
 
 .. describe:: clock-offset
 

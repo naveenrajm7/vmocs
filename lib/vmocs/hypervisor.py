@@ -330,6 +330,69 @@ def _validated_network_mapping(network):
 
 
 # ---------------------------------------------------------------------------
+# VNC console resolution
+# ---------------------------------------------------------------------------
+
+# QEMU derives the listening port from the display number as 5900 + N.
+VNC_BASE_PORT = 5900
+_DEFAULT_VNC_PORT_RANGE = [5910, 6010]
+
+
+def _vnc_bind_address(template):
+    return getattr(template, 'vnc_bind', None) or '0.0.0.0'
+
+
+def _unallocated_vnc_console(template):
+    """Console for callers that cannot pre-flight, preserving old behaviour."""
+    port = template.vnc_port or (VNC_BASE_PORT + 10 + (os.getpid() % 100))
+    return {'port': int(port), 'bind': _vnc_bind_address(template)}
+
+
+def resolve_vnc_console(template, cfg_network, reserved=()):
+    """Give the VNC console a concrete free port before QEMU starts.
+
+    A template-pinned vnc-port allowed only one VM per node: the second
+    launch failed inside QEMU, which surfaced only as a QMP socket timeout.
+    Returns None when the template has no VNC display.
+    """
+    if getattr(template, 'display', 'none') != 'vnc':
+        return None
+
+    port_range = (cfg_network or {}).get(
+        'vnc-port-range', _DEFAULT_VNC_PORT_RANGE)
+    bind = _vnc_bind_address(template)
+    configured = template.vnc_port
+
+    if configured is None or configured == ALLOC_TOKEN:
+        # An unset vnc-port used to be 5910 + (pid % 100), which collides
+        # whenever two launches' PIDs are a multiple of 100 apart.
+        port = _find_free_port(port_range, exclude=reserved)
+    else:
+        try:
+            port = int(configured)
+        except (TypeError, ValueError):
+            raise HypervisorError(
+                f'vnc-port must be a port number or {ALLOC_TOKEN}, '
+                f'not {configured!r}')
+        if port < VNC_BASE_PORT:
+            raise HypervisorError(
+                f'vnc-port {port} is below the VNC base port {VNC_BASE_PORT}; '
+                'QEMU derives the display number as vnc-port - 5900')
+        if port in reserved or not _host_port_is_free(bind, port):
+            raise HypervisorError(
+                f'vnc-port {port} is already in use on this node. Write it '
+                f'as {ALLOC_TOKEN} to have vmocs allocate a free console '
+                'port per launch, so more than one VM can run here')
+
+    if bind == '0.0.0.0':
+        logging.warning(
+            'VNC console binds every interface on port %d, so the guest '
+            'desktop is reachable from outside this node; set '
+            'vnc-bind: 127.0.0.1 to keep it private', port)
+    return {'port': port, 'bind': bind, 'display': port - VNC_BASE_PORT}
+
+
+# ---------------------------------------------------------------------------
 # Host forward resolution
 # ---------------------------------------------------------------------------
 
@@ -574,6 +637,7 @@ def build_qemu_cmdline(qemu_bin, template, cores, memory_mb,
                        sidecar_plans=(),
                        network=None,
                        extra_hostfwd=None,
+                       vnc_console=None,
                        supervised=False):
     """Build the full QEMU command line list.
 
@@ -641,10 +705,11 @@ def build_qemu_cmdline(qemu_bin, template, cores, memory_mb,
 
     # Display
     if template.display == 'vnc':
-        vnc_port = template.vnc_port or (5910 + (os.getpid() % 100))
-        display_num = vnc_port - 5900
-        logging.info('VNC on port %d (display :%d)', vnc_port, display_num)
-        cmd += ['-display', f'vnc=0.0.0.0:{display_num}']
+        console = vnc_console or _unallocated_vnc_console(template)
+        display_num = console['port'] - VNC_BASE_PORT
+        logging.info('VNC on %s port %d (display :%d)',
+                     console['bind'], console['port'], display_num)
+        cmd += ['-display', f"vnc={console['bind']}:{display_num}"]
         cmd += ['-device', 'virtio-vga']
     else:
         cmd += ['-display', 'none']

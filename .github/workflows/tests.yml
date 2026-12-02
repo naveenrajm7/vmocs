@@ -31,6 +31,18 @@ jobs:
           PYTHONPATH=/tmp/vmocs-wheel EXPECTED_VERSION="$EXPECTED_VERSION" \
             python -c "import os, vmocs; assert vmocs.__version__ == os.environ['EXPECTED_VERSION']"
 
+      - name: Verify the bundled keys are in the installed wheel
+        # find_packages() collects modules only, so the keypair reaches an
+        # install solely through package_data. Checked against the installed
+        # wheel, where a regression is visible; in a checkout it never is.
+        run: |
+          PYTHONPATH=/tmp/vmocs-wheel python -c "
+          import os
+          from vmocs.keys import VAGRANT_KEY, VAGRANT_PUBKEY
+          for path in (VAGRANT_KEY, VAGRANT_PUBKEY):
+              assert os.path.exists(path), f'missing from the wheel: {path}'
+          "
+
   test:
     runs-on: ubuntu-latest
     strategy:
@@ -52,7 +64,10 @@ jobs:
 
       - name: Install dependencies
         run: |
-          pip install pytest
+          # setuptools is no longer bundled from Python 3.12 on, and the
+          # editable install builds in isolation; the packaging test needs it
+          # in the test environment itself.
+          pip install pytest setuptools
           pip install -e .
 
       - name: Run tests

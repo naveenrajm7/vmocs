@@ -36,7 +36,8 @@ TEMPLATE_SETTINGS = {
     'firmware':               (False, None,    True),   # path to OVMF_CODE_*.fd; None = BIOS
     'firmware-vars-template': (False, None,    True),   # path to OVMF_VARS_*.fd to copy per-job
     'display':                (False, 'none',  True),   # 'none' or 'vnc'
-    'vnc-port':               (False, None,    True),   # explicit VNC port; auto if None
+    'vnc-port':               (False, None,    True),   # explicit VNC port, '{alloc}', or None to allocate
+    'vnc-bind':               (False, None,    True),   # VNC listen address; default 0.0.0.0
     'clock-offset':           (False, 'utc',   True),   # 'utc' or 'localtime' (Windows)
     'hyperv':                 (False, False,   True),   # Hyper-V enlightenments + kvm=off
     'smm':                    (False, False,   True),   # smm=on for Secure Boot

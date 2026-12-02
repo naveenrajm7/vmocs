@@ -53,6 +53,10 @@ def _echo_host_forwards(meta):
         click.echo(f'  forward  {forward["protocol"]} '
                    f'{forward["host_address"]}:{forward["host_port"]} '
                    f'-> guest :{forward["guest_port"]}')
+    console = meta.get('vnc_console')
+    if console:
+        click.echo(f'  vnc      {console["bind"]}:{console["port"]} '
+                   f'(display :{console["display"]})')
 
 
 def _block_until_exit(qemu_pid, qmp_socket, sidecar_manager=None):

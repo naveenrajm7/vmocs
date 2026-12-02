@@ -3,6 +3,7 @@
 import base64
 import json
 import os
+import socket
 import subprocess
 from types import SimpleNamespace
 from unittest.mock import MagicMock
@@ -671,6 +672,46 @@ def test_launch_rejects_unusable_ssh_key_before_runtime(tmp_path):
 
     with pytest.raises(HypervisorError, match='group or world permission'):
         launch_vm(cfg, template, 2, 2048, job_id=78)
+
+    assert not (tmp_path / 'runtime').exists()
+
+
+def test_launch_rejects_conflicting_host_port_before_runtime(tmp_path):
+    """A port conflict must not leave an overlay and keypair behind."""
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as held:
+        held.bind(('127.0.0.1', 0))
+        held.listen(1)
+        port = held.getsockname()[1]
+        template = SimpleNamespace(
+            snapshot=None, boot_mode='vagrant', insert_key=True,
+            ssh_command_style='posix', ssh_key=None, extra_hostfwd=[],
+            network={'hostfwd': [f'tcp:127.0.0.1:{port}-:22']})
+        cfg = SimpleNamespace(
+            runtime_dir=str(tmp_path / 'runtime'),
+            network={'ssh-port-range': [61700, 61800]})
+
+        with pytest.raises(HypervisorError, match=f'needs host port {port}'):
+            launch_vm(cfg, template, 2, 2048, job_id=79)
+
+    assert not (tmp_path / 'runtime').exists()
+
+
+def test_launch_rejects_conflicting_vnc_port_before_runtime(tmp_path):
+    """Same for the VNC console, which used to fail as a QMP timeout."""
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as held:
+        held.bind(('127.0.0.1', 0))
+        held.listen(1)
+        port = held.getsockname()[1]
+        template = SimpleNamespace(
+            snapshot=None, boot_mode='vagrant', insert_key=True,
+            ssh_command_style='posix', ssh_key=None, extra_hostfwd=[],
+            network={}, display='vnc', vnc_port=port, vnc_bind='127.0.0.1')
+        cfg = SimpleNamespace(
+            runtime_dir=str(tmp_path / 'runtime'),
+            network={'ssh-port-range': [61700, 61800]})
+
+        with pytest.raises(HypervisorError, match=f'vnc-port {port}'):
+            launch_vm(cfg, template, 2, 2048, job_id=80)
 
     assert not (tmp_path / 'runtime').exists()
 

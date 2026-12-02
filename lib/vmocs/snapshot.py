@@ -20,7 +20,11 @@ import time
 from .error import HypervisorError
 from .image import VMImage
 from .launch import generate_ssh_keypair, wait_for_ssh
-from .hypervisor import build_qemu_cmdline, _find_free_port
+from .hypervisor import (
+    build_qemu_cmdline,
+    resolve_vnc_console,
+    _find_free_port,
+)
 from .monitor import wait_for_monitor
 
 
@@ -69,6 +73,8 @@ def _do_create(cfg, template, snap_dir, runtime_dir, cores, memory_mb):
 
     port_range = cfg.network.get('ssh-port-range', [60222, 60322])
     ssh_port = _find_free_port(port_range)
+    vnc_console = resolve_vnc_console(
+        template, cfg.network, reserved={ssh_port})
     qmp_socket = os.path.join(runtime_dir, 'qmp.sock')
     qemu_bin = template.qemu_bin or cfg.qemu_bin
 
@@ -79,6 +85,7 @@ def _do_create(cfg, template, snap_dir, runtime_dir, cores, memory_mb):
         memory_mb=memory_mb,
         disk_path=overlay,
         runtime_dir=runtime_dir,
+        vnc_console=vnc_console,
         ssh_pubkey=pubkey,
         ssh_port=ssh_port,
         qmp_socket=qmp_socket,

@@ -20,6 +20,9 @@ def test_bundled_vagrant_keys_are_installed(tmp_path):
     Built output is checked rather than the source tree, where the files are
     always present and a packaging regression is invisible.
     """
+    # Python 3.12 dropped setuptools from ensurepip, and `pip install -e .`
+    # builds in isolation, so it is absent from a plain 3.12 test environment.
+    pytest.importorskip('setuptools')
     build_lib = tmp_path / 'build-lib'
     subprocess.run(
         [sys.executable, 'setup.py', '--quiet',

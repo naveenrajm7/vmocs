@@ -54,6 +54,12 @@ chmod +x %{_builddir}/find-requires
 %{_datadir}/vmocs/vmocs.conf
 
 %changelog
+* Wed Dec 02 2026 Naveenraj Muthuraj <22456988+naveenrajm7@users.noreply.github.com> - 0.2.1-1
+- Allocate the VNC console port per launch with {alloc} or an unset vnc-port
+- Pre-flight a fixed vnc-port and name the conflict before QEMU starts
+- Add vnc-bind to keep the guest console on loopback
+- Resolve every host port before creating runtime state, leaving no orphans
+
 * Tue Dec 01 2026 Naveenraj Muthuraj <22456988+naveenrajm7@users.noreply.github.com> - 0.2.0-1
 - Allocate host port forwards per launch with {alloc} and pre-flight fixed ones
 - Package the bundled Vagrant keypair needed by insert-key rotation

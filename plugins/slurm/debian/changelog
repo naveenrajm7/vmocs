@@ -1,3 +1,16 @@
+vmocs-slurm-plugin (0.2.1) unstable; urgency=medium
+
+  * Allocate the VNC console port per launch when vnc-port is {alloc} or
+    unset, so a template pinning it is no longer limited to one VM per node.
+  * Pre-flight a fixed vnc-port and name the conflict before QEMU starts,
+    instead of failing as a QMP socket timeout.
+  * Add vnc-bind so the guest console can be kept on the loopback address;
+    the default stays 0.0.0.0 and now warns.
+  * Resolve every host port before creating runtime state, so a port
+    conflict no longer leaves an orphaned job directory behind.
+
+ -- Naveenraj Muthuraj <22456988+naveenrajm7@users.noreply.github.com>  Wed, 02 Dec 2026 00:05:39 -0500
+
 vmocs-slurm-plugin (0.2.0) unstable; urgency=medium
 
   * Allocate every host port forward per launch when the host port is written

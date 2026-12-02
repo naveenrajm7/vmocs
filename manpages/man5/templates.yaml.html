@@ -306,7 +306,29 @@ enable a VNC server.</p>
 <dl class="describe">
 <dt class="sig sig-object">
 <span class="sig-name descname"><span class="pre">vnc-port</span></span></dt>
-<dd><p>VNC display port number.  Only used when <code class="docutils literal notranslate"><span class="pre">display:</span> <span class="pre">vnc</span></code>.</p>
+<dd><p>VNC listening port.  Only used when <code class="docutils literal notranslate"><span class="pre">display:</span> <span class="pre">vnc</span></code>.  QEMU derives the
+display number as <code class="docutils literal notranslate"><span class="pre">vnc-port</span> <span class="pre">-</span> <span class="pre">5900</span></code>.</p>
+<p>Write <code class="docutils literal notranslate"><span class="pre">{alloc}</span></code>, or leave it unset, to have vmocs pick a free port from
+<code class="docutils literal notranslate"><span class="pre">network.vnc-port-range</span></code> for each launch.  A fixed port limits the
+template to one VM per node, because the second launch cannot bind it;
+that used to surface only as a QMP socket timeout, and is now reported as
+a port conflict before QEMU starts.</p>
+<p>The chosen port is printed by <code class="docutils literal notranslate"><span class="pre">vmocs</span> <span class="pre">launch</span></code> and <code class="docutils literal notranslate"><span class="pre">vmocs</span> <span class="pre">list</span></code> and
+recorded under <code class="docutils literal notranslate"><span class="pre">vnc_console</span></code> in the job's <code class="docutils literal notranslate"><span class="pre">vm.json</span></code>:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">display</span><span class="p">:</span> <span class="n">vnc</span>
+<span class="n">vnc</span><span class="o">-</span><span class="n">port</span><span class="p">:</span> <span class="s2">&quot;</span><span class="si">{alloc}</span><span class="s2">&quot;</span>
+<span class="n">vnc</span><span class="o">-</span><span class="n">bind</span><span class="p">:</span> <span class="mf">127.0.0.1</span>
+</pre></div>
+</div>
+</dd></dl>
+
+<dl class="describe">
+<dt class="sig sig-object">
+<span class="sig-name descname"><span class="pre">vnc-bind</span></span></dt>
+<dd><p>Address the VNC console listens on.  Default <code class="docutils literal notranslate"><span class="pre">0.0.0.0</span></code>, which makes the
+guest desktop reachable from outside the node; vmocs logs a warning when
+that is in effect.  Set <code class="docutils literal notranslate"><span class="pre">127.0.0.1</span></code> to keep the console private and
+reach it over an SSH tunnel.</p>
 </dd></dl>
 
 <dl class="describe">

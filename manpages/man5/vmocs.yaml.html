@@ -177,6 +177,18 @@ template can override those defaults.</p>
 <dd><p>Two-element list <code class="docutils literal notranslate"><span class="pre">[low,</span> <span class="pre">high]</span></code> defining the inclusive port range from
 which vmocs allocates a host port for SSH forwarding into the guest.</p>
 <p>Default: <code class="docutils literal notranslate"><span class="pre">[60222,</span> <span class="pre">60322]</span></code></p>
+<p>Every <code class="docutils literal notranslate"><span class="pre">{alloc}</span></code> host forward draws from this range too, so a guest with
+extra forwards consumes more than one port per VM.</p>
+</dd></dl>
+
+<dl class="describe">
+<dt class="sig sig-object">
+<span class="sig-name descname"><span class="pre">network.vnc-port-range</span></span></dt>
+<dd><p>Two-element list <code class="docutils literal notranslate"><span class="pre">[low,</span> <span class="pre">high]</span></code> from which vmocs allocates the VNC
+console port when a template sets <code class="docutils literal notranslate"><span class="pre">vnc-port:</span> <span class="pre">&quot;{alloc}&quot;</span></code> or leaves
+<code class="docutils literal notranslate"><span class="pre">vnc-port</span></code> unset.  Kept separate from <code class="docutils literal notranslate"><span class="pre">ssh-port-range</span></code> so consoles
+stay in the conventional VNC span.</p>
+<p>Default: <code class="docutils literal notranslate"><span class="pre">[5910,</span> <span class="pre">6010]</span></code></p>
 </dd></dl>
 
 <dl class="describe">

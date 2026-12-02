@@ -394,11 +394,16 @@ for AMD GPUs and any device sensitive to PCIe topology.</p>
 device.  Each entry uses the QEMU syntax
 <code class="docutils literal notranslate"><span class="pre">protocol:hostaddr:hostport-:guestport</span></code>.  This legacy field is equivalent
 to <code class="docutils literal notranslate"><span class="pre">network.hostfwd</span></code>.  Bind sensitive services to <code class="docutils literal notranslate"><span class="pre">127.0.0.1</span></code>; an empty
-host address exposes the port on every host interface.  Default: <code class="docutils literal notranslate"><span class="pre">[]</span></code>.</p>
+host address exposes the port on every host interface, and vmocs logs a
+warning when it finds one.  Default: <code class="docutils literal notranslate"><span class="pre">[]</span></code>.</p>
+<p>Write the host port as <code class="docutils literal notranslate"><span class="pre">{alloc}</span></code> to have vmocs pick a free port per
+launch, as it already does for the management SSH forward.  A fixed host
+port allows only one VM per node, because the second launch cannot bind
+it.  See <code class="docutils literal notranslate"><span class="pre">network.hostfwd</span></code> below.</p>
 <p>Example:</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">extra</span><span class="o">-</span><span class="n">hostfwd</span><span class="p">:</span>
-  <span class="o">-</span> <span class="n">tcp</span><span class="p">:</span><span class="mf">127.0.0.1</span><span class="p">:</span><span class="mi">3389</span><span class="o">-</span><span class="p">:</span><span class="mi">3389</span>
-  <span class="o">-</span> <span class="n">tcp</span><span class="p">:</span><span class="mf">127.0.0.1</span><span class="p">:</span><span class="mi">5985</span><span class="o">-</span><span class="p">:</span><span class="mi">5985</span>
+  <span class="o">-</span> <span class="n">tcp</span><span class="p">:</span><span class="mf">127.0.0.1</span><span class="p">:{</span><span class="n">alloc</span><span class="p">}</span><span class="o">-</span><span class="p">:</span><span class="mi">3389</span>
+  <span class="o">-</span> <span class="n">tcp</span><span class="p">:</span><span class="mf">127.0.0.1</span><span class="p">:{</span><span class="n">alloc</span><span class="p">}</span><span class="o">-</span><span class="p">:</span><span class="mi">5985</span>
 </pre></div>
 </div>
 </dd></dl>
@@ -408,7 +413,7 @@ host address exposes the port on every host interface.  Default: <code class="do
 <span class="sig-name descname"><span class="pre">network</span></span></dt>
 <dd><p>Per-template QEMU network policy.  The mapping is merged over the
 global <code class="docutils literal notranslate"><span class="pre">network</span></code> defaults from <code class="docutils literal notranslate"><span class="pre">vmocs.yaml</span></code>.  Supported fields are:</p>
-<dl class="simple">
+<dl>
 <dt><code class="docutils literal notranslate"><span class="pre">mode</span></code></dt><dd><p><code class="docutils literal notranslate"><span class="pre">user</span></code> selects QEMU's SLIRP backend.  <code class="docutils literal notranslate"><span class="pre">passt</span></code> selects QEMU's native
 passt backend, available since QEMU 10.1, and requires the <code class="docutils literal notranslate"><span class="pre">passt</span></code>
 executable on the compute node.  vmocs creates the appropriate SSH
@@ -424,7 +429,25 @@ disable an unused protocol so it cannot become an alternate egress path.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">hostfwd</span></code></dt><dd><p>List of QEMU inbound forwarding rules.  vmocs independently adds a
 loopback-only SSH rule for guest management.  Bind additional rules to
-<code class="docutils literal notranslate"><span class="pre">127.0.0.1</span></code> unless remote access is intentional.</p>
+<code class="docutils literal notranslate"><span class="pre">127.0.0.1</span></code> unless remote access is intentional; an empty host address
+binds every interface and is reported as a warning at launch.</p>
+<p>The host port may be written as <code class="docutils literal notranslate"><span class="pre">{alloc}</span></code>, in which case vmocs picks a
+free port from <code class="docutils literal notranslate"><span class="pre">network.ssh-port-range</span></code> for each launch.  Without it a
+fixed host port limits the template to one VM per node: the second
+launch gets its own SSH port but QEMU then refuses to start, which
+previously surfaced only as a QMP socket timeout.  vmocs now checks every
+fixed port before starting QEMU and names the conflicting one.</p>
+<p>Allocated ports are printed by <code class="docutils literal notranslate"><span class="pre">vmocs</span> <span class="pre">launch</span></code> and recorded under
+<code class="docutils literal notranslate"><span class="pre">host_forwards</span></code> in the job's <code class="docutils literal notranslate"><span class="pre">vm.json</span></code>:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>network:
+  hostfwd:
+    - tcp:127.0.0.1:{alloc}-:3389
+
+$ vmocs launch windows-runner
+VM ready  job_id=12345  ssh -i ... -p 60222 vagrant@127.0.0.1
+  forward  tcp 127.0.0.1:60223 -&gt; guest :3389
+</pre></div>
+</div>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">guestfwd</span></code></dt><dd><p>List of QEMU outbound TCP forwarding rules.  With <code class="docutils literal notranslate"><span class="pre">restrict:</span> <span class="pre">true</span></code>,
 these rules can expose selected host/IP and port pairs at synthetic guest

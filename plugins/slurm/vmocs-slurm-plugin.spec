@@ -54,6 +54,13 @@ chmod +x %{_builddir}/find-requires
 %{_datadir}/vmocs/vmocs.conf
 
 %changelog
+* Tue Dec 01 2026 Naveenraj Muthuraj <22456988+naveenrajm7@users.noreply.github.com> - 0.2.0-1
+- Allocate host port forwards per launch with {alloc} and pre-flight fixed ones
+- Package the bundled Vagrant keypair needed by insert-key rotation
+- Fail fast on an unusable ssh-key instead of waiting out ssh-timeout
+- Create the shared runtime directory sticky so every user on a node can launch
+- Expose guest vCPUs as cores so Windows client editions see more than two
+
 * Fri Oct 30 2026 Naveenraj Muthuraj <22456988+naveenrajm7@users.noreply.github.com> - 0.1.6-1
 - Forward selected environment variables to Windows guests off the command line
 - Stage Windows values in a user-only directory and refuse later checkpoints

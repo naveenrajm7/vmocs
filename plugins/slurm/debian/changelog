@@ -1,3 +1,19 @@
+vmocs-slurm-plugin (0.2.0) unstable; urgency=medium
+
+  * Allocate every host port forward per launch when the host port is written
+    as {alloc}, so a template with extra forwards is no longer limited to one
+    VM per node, and name a conflicting fixed port before starting QEMU.
+  * Package the bundled Vagrant keypair, which insert-key rotation needs and
+    which never reached an installed build.
+  * Fail immediately on a missing, unreadable, or bad-permission ssh-key
+    instead of retrying for the whole ssh-timeout.
+  * Create the shared runtime directory sticky so every user on a node can
+    launch, not only whoever launched first.
+  * Expose guest vCPUs as cores under a single socket so Windows client
+    editions recognise more than two.
+
+ -- Naveenraj Muthuraj <22456988+naveenrajm7@users.noreply.github.com>  Tue, 01 Dec 2026 22:39:44 -0500
+
 vmocs-slurm-plugin (0.1.6) unstable; urgency=medium
 
   * Forward selected environment variables to Windows guests without placing
